@@ -9,7 +9,7 @@ import { api } from '../lib/api'
 import { ago } from '../lib/shelf'
 import { cx, sorry } from '../lib/ui'
 import type { Live } from './live'
-import { Face } from './notes'
+import { Face } from '../components/kit'
 
 const KIND: Record<string, string> = { image: 'Picture', chart: 'Chart', diagram: 'Diagram', embed: 'Embedded page', file: 'File', table: 'Table', codeBlock: 'Code', horizontalRule: 'Line' }
 /** A block as people would read it: no braces, no addresses. */

@@ -1,13 +1,14 @@
-import type { DocInfo } from '@shared/types'
-import { Bot, ChevronRight, ChevronsUpDown, CircleHelp, CopyPlus, FilePlus2, Link2, MoreHorizontal, PencilLine, Plus, Search, Settings, ShieldUser, Trash2, Users } from 'lucide-react'
+import { isClosed, type DocInfo } from '@shared/types'
+import { Bot, ChevronRight, ChevronsUpDown, CircleHelp, CopyPlus, FilePlus2, Link2, MoreHorizontal, PencilLine, Plus, Search, Settings, ShieldUser, SquareKanban, Trash2, UserRoundCheck, Users } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { newDoc } from '../app'
 import { Item, Menu, Rule, Tool } from '../components/kit'
 import { api } from '../lib/api'
-import { getShelf, go, linkTo, openDoc, setShelf, useShelf, useTree, usePath } from '../lib/shelf'
+import { getShelf, go, linkTo, openDoc, setShelf, useShelf, useTree, usePath, useQuery } from '../lib/shelf'
 import { kept, useStore } from '../lib/store'
 import { copy, ctrl, cx, drawer, panel, sorry } from '../lib/ui'
+import { showTasks } from '../tasks/state'
 
 const opened = kept<string[]>('nock:opened', [])
 const setOpen = (id: string, on: boolean) => opened.set((o) => (on ? [...new Set([...o, id])] : o.filter((x) => x !== id)))
@@ -35,9 +36,12 @@ export async function trashDoc(id: string, title: string, here: boolean) {
 }
 
 export function Sidebar({ here }: { here: string | null }) {
-  const { place: company, places, docs, me } = useShelf()
+  const { place: company, places, docs, me, tasks = [] } = useShelf()
   const tree = useTree()
   const path = usePath()
+  const query = useQuery()
+  const onTasks = path === '/tasks' && (new URLSearchParams(query).get('assignee') === 'me' ? 'mine' : 'all')
+  const mine = tasks.filter((t) => t.assignees.includes(me.id) && !isClosed(t.status)).length
   const show = useStore(drawer)
   const [drag, setDrag] = useState<string | null>(null)
   const [drop, setDrop] = useState<Drop>(null)
@@ -91,6 +95,8 @@ export function Sidebar({ here }: { here: string | null }) {
         {!tree.get(null)?.length && <p className="px-2 py-1 text-faint">No pages yet.</p>}
       </div>
       <div className="flex flex-col px-3 pb-3 text-soft">
+        <button className={cx('side-row', onTasks === 'all' && 'here')} onClick={() => showTasks()}><SquareKanban /><span>Tasks</span></button>
+        <button className={cx('side-row', onTasks === 'mine' && 'here')} onClick={() => showTasks('me')}><UserRoundCheck /><span className="flex-1 text-left">My tasks</span>{mine > 0 && <span className="key">{mine}</span>}</button>
         <button className={cx('side-row', path === '/open' && 'here')} onClick={() => go('/open')}><CircleHelp /><span className="flex-1 text-left">Still open</span>{open > 0 && <span className="key">{open}</span>}</button>
         <button className={cx('side-row', path === '/trash' && 'here')} onClick={() => go('/trash')}><Trash2 /><span>Trash</span></button>
         <button className="side-row" onClick={() => panel.set('connect')}><Bot /><span>Connect an agent</span></button>

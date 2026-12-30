@@ -1,4 +1,6 @@
+import { Bot } from 'lucide-react'
 import type { ReactElement, ReactNode } from 'react'
+import { initials, tint } from '../lib/me'
 import { cx } from '../lib/ui'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip'
@@ -33,11 +35,16 @@ export function Item({ icon, children, keys, danger, on, ...rest }: { icon?: Rea
 }
 export const Rule = () => <div role="separator" className="mx-1 my-1.5 h-px bg-line" />
 
-/** The page's state as a sign: open, half, full, struck out. */
+/** Who it is, small and round. */
+export const Face = ({ name, agent, size = 24 }: { name: string; agent?: boolean; size?: number }) => (
+  <span className="grid flex-none place-items-center rounded-full font-bold text-white" title={name} style={{ width: size, height: size, fontSize: size * 0.42, background: agent ? 'var(--ink)' : tint(name) }}>{agent ? <Bot style={{ width: size * 0.62, height: size * 0.62, color: 'var(--page)' }} /> : initials(name)}</span>
+)
+
+/** The page's state as a sign: open, half, full, struck out. A task in the backlog is only dotted in. */
 export function StatusSign({ status, className = 'size-3.5' }: { status: string; className?: string }) {
   return (
     <svg viewBox="0 0 14 14" className={className} aria-hidden fill="none" stroke="currentColor" strokeWidth="1.6">
-      <circle cx="7" cy="7" r="5.6" fill={status === 'agreed' ? 'currentColor' : 'none'} />
+      <circle cx="7" cy="7" r="5.6" fill={status === 'agreed' ? 'currentColor' : 'none'} strokeDasharray={status === 'backlog' ? '2.2 2.2' : undefined} />
       {status === 'review' && <path d="M7 1.4a5.6 5.6 0 0 1 0 11.2Z" fill="currentColor" stroke="none" />}
       {status === 'agreed' && <path d="m4.4 7.2 1.8 1.8 3.4-4" stroke="var(--page)" strokeLinecap="round" strokeLinejoin="round" />}
       {status === 'outdated' && <path d="m3.1 10.9 7.8-7.8" />}

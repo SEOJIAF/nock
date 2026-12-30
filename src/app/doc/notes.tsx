@@ -3,15 +3,13 @@ import type { Note } from '@shared/types'
 import type { Editor } from '@tiptap/react'
 import { Bot, Check, RotateCcw, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { initials, me, tint } from '../lib/me'
+import { Face } from '../components/kit'
+import { me } from '../lib/me'
 import { ago } from '../lib/shelf'
 import { useStore } from '../lib/store'
 import { cx } from '../lib/ui'
 import { useLive, useMap, type Live } from './live'
 
-export const Face = ({ name, agent, size = 24 }: { name: string; agent?: boolean; size?: number }) => (
-  <span className="grid flex-none place-items-center rounded-full font-bold text-white" title={name} style={{ width: size, height: size, fontSize: size * 0.42, background: agent ? 'var(--ink)' : tint(name) }}>{agent ? <Bot style={{ width: size * 0.62, height: size * 0.62, color: 'var(--page)' }} /> : initials(name)}</span>
-)
 function unmark(live: Live, id: string) {
   const { state, view } = live.editor!
   const tr = state.tr

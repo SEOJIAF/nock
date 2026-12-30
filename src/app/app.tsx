@@ -16,6 +16,9 @@ import { Search } from './shell/search'
 import { Settings } from './shell/settings'
 import { Sidebar } from './shell/sidebar'
 import { Trash } from './shell/trash'
+import { NewTask } from './tasks/new-task'
+import { newTask, startHere } from './tasks/state'
+import { Tasks } from './tasks/tasks'
 
 /** The editor is the heavy part. It is fetched right away, but the lists don't wait for it. */
 const editor = import('./doc/doc-page')
@@ -41,6 +44,8 @@ export function App() {
       const mod = e.ctrlKey || e.metaKey
       if (mod && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k' && !(document.activeElement?.closest('.prose') && !getSelection()?.isCollapsed)) { e.preventDefault(); panel.set(panel.get() === 'search' ? null : 'search') }
       if (mod && e.altKey && e.code === 'KeyN') { e.preventDefault(); void newDoc() }
+      // C, unless it is a letter somebody is writing or a window is open.
+      if (!mod && !e.altKey && !e.shiftKey && !e.repeat && e.key.toLowerCase() === 'c' && !(e.target as Element).closest?.('input, textarea, select, [contenteditable="true"]') && !document.querySelector('[role=dialog], [role=menu]')) { e.preventDefault(); newTask(startHere()) }
     }
     addEventListener('keydown', on)
     return () => removeEventListener('keydown', on)
@@ -59,12 +64,13 @@ export function App() {
           {id ? <Suspense><DocPage key={id} id={id} /></Suspense> : (
             <>
               <button className="tool no-print fixed left-2 top-2 z-20 md:!hidden" aria-label="Open the list" onClick={() => drawer.set(true)}><Menu /></button>
-              {path === '/open' ? <Open /> : path === '/trash' ? <Trash /> : <Home />}
+              {path === '/open' ? <Open /> : path === '/trash' ? <Trash /> : path === '/tasks' ? <Tasks /> : <Home />}
             </>
           )}
         </main>
       </div>
       <Search />
+      <NewTask />
       {which === 'settings' && <Settings />}
       {which === 'connect' && <Connect />}
       {which === 'people' && <People />}

@@ -1,4 +1,4 @@
-import type { DocData, Version } from '@shared/types'
+import type { DocData, Member, Task, TaskAsk, TaskStatus, Version } from '@shared/types'
 import type { Found, OpenItem } from '../../worker/workspace'
 import type { Invite, Listed, Role, Site } from '../../worker/accounts'
 import { home } from './shelf'
@@ -23,6 +23,14 @@ export const api = {
   takeBack: (id: string) => call<boolean>(`/docs/${id}/takeback`, 'POST', {}),
   search: (q: string) => call<Found[]>(`/search?q=${encodeURIComponent(q)}`),
   open: () => call<OpenItem[]>('/open'),
+  // ——— tasks ———
+  task: (id: string) => call<Task>(`/tasks/${id}`),
+  members: () => call<Member[]>('/members'),
+  trashedTasks: () => call<Task[]>('/tasks?trashed'),
+  createTask: (t: TaskAsk) => call<Task>('/tasks', 'POST', t),
+  updateTask: (id: string, t: TaskAsk) => call<Task>(`/tasks/${id}`, 'PATCH', t),
+  moveTask: (id: string, status: TaskStatus, before: string | null) => call<Task>(`/tasks/${id}/move`, 'POST', { status, before }),
+  forgetTask: (id: string) => call(`/tasks/${id}`, 'DELETE'),
   // ——— me, here ———
   myName: (name: string) => call('/me/name', 'POST', { name }),
   password: (old: string, next: string) => call('/me/password', 'POST', { old, next }),

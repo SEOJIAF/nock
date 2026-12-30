@@ -64,6 +64,7 @@ Then say "clean up the page about reminders". You see what changed, and one clic
 - **Pictures you just paste.** An agent can ask for one with a grid over it to find the right spot.
 - **Decisions and open questions.** Everything nobody has answered yet is gathered in one list.
 - **A sign on every page:** draft, in review, agreed or outdated. Agents build from agreed pages.
+- **Tasks:** a board and a list, with people, priorities, due days, labels and subtasks. Drag a card, or press C anywhere for a new one.
 - **Search, history, trash, dark mode, printing,** and a phone layout.
 
 <table><tr>
