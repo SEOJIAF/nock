@@ -4,8 +4,9 @@ import type { Account, Accounts, Place, Said } from './accounts'
 import { Desk, Refused } from './desk'
 import { enterPage, joinPage, lostPage, newPage } from './door'
 import type { Env, Who } from './env'
-import { tidyEmail } from './names'
+import { isEmail, tidyEmail } from './names'
 import { holds, KEEP, makePass, openPass, type Kind } from './pass'
+import { shell } from './shell'
 import { welcome } from './welcome'
 
 export type App = { Bindings: Env; Variables: { slug: string; account: Account; kind: Kind; desk: Desk; fresh: boolean } }
@@ -153,16 +154,28 @@ gate.get('/', async (c, next) => {
   const place = places.find((p) => p.slug === cookie(c, LAST)) ?? places[0]
   return c.redirect(place ? `/${place.slug}` : '/new')
 })
-gate.get('/new', (c, next) => (alone(c) ? c.html(newPage({ email: c.get('account').person.email, places: c.get('account').places })) : next()))
+/** Starts a company for whoever asks, with the guide and the example in it. */
+async function start(c: C, name: string): Promise<Said<{ room: string; slug: string }>> {
+  const { id } = c.get('account').person
+  const r = await register(c.env).found(id, name)
+  if (!r.ok) return r
+  forget()
+  const place = (await register(c.env).account(id))!.places.find((p) => p.room === r.room)!
+  c.executionCtx.waitUntil(welcome(c.env, new Desk(c.env, new URL(c.req.url).origin, place, { name: 'Nock', agent: true })).catch((e) => console.error(e)))
+  return r
+}
+gate.get('/new', (c, next) => (alone(c) ? c.html(newPage({ ...c.get('account').person, places: c.get('account').places })) : next()))
 gate.post('/new', async (c, next) => {
   if (!alone(c)) return next()
   const { person, places } = c.get('account')
-  const r = await register(c.env).found(person.id, String((await c.req.formData()).get('name') ?? ''))
-  if (!r.ok) return c.html(newPage({ email: person.email, places, wrong: r.say }), 400)
-  forget()
-  const place = (await register(c.env).account(person.id))!.places.find((p) => p.room === r.room)!
-  c.executionCtx.waitUntil(welcome(c.env, new Desk(c.env, new URL(c.req.url).origin, place, { name: 'Nock', agent: true })).catch((e) => console.error(e)))
-  return c.redirect(`/${r.slug}`, 303)
+  const r = await start(c, String((await c.req.formData()).get('name') ?? ''))
+  return r.ok ? c.redirect(`/${r.slug}`, 303) : c.html(newPage({ ...person, places, wrong: r.say }), 400)
+})
+/** The admin's panel is the app without a company. For everybody else there is no such page. */
+gate.get('/admin/:company?', (c, next) => {
+  const { person, places } = c.get('account')
+  if (!alone(c) || !person.admin) return next()
+  return shell(c, { title: 'Admin', boot: { me: { id: person.id, name: person.name, email: person.email, admin: true, agent: false }, place: { slug: '', name: 'Admin', role: 'member' }, places: places.map((p) => ({ slug: p.slug, name: p.name })), docs: [], agentKey: '' } })
 })
 /** An address inside a document has no company in it. The right one is the one that has the thing. */
 gate.get('/:what{[df]}/:ref', async (c, next) => {
@@ -202,11 +215,22 @@ export const meOf = (c: C) => {
 // The whole site: only its one admin.
 const site = new Hono<App>()
 site.use('*', async (c, next) => { if (!self(c).admin) throw new Refused(403, 'Only the admin of this site can do that.'); await next() })
-site.get('/people', async (c) => c.json(await register(c.env).everyone()))
+site.get('/people', async (c) => c.json(await register(c.env).everyone(self(c).id)))
 site.post('/invite', async (c) => linkTo(c, await register(c.env).inviteAccount(String((await body(c)).email ?? ''), self(c).id)))
 site.delete('/invite/:code', async (c) => { await register(c.env).uninviteAccount(c.req.param('code')); return c.json(true) })
 site.post('/people/:id/link', async (c) => linkTo(c, await register(c.env).passwordLink(c.req.param('id'), self(c).id)))
 site.delete('/people/:id', async (c) => fine(c, await register(c.env).removeAccount(c.req.param('id'))))
+site.post('/company', async (c) => {
+  const [me, b] = [self(c), await body(c)]
+  const emails = [...new Set((Array.isArray(b.emails) ? b.emails : []).map(tidyEmail).filter(Boolean))] as string[]
+  const odd = emails.find((e) => !isEmail(e))
+  if (odd) throw new Refused(400, `“${odd.slice(0, 80)}” isn’t an email address.`)
+  if (emails.length > 50) throw new Refused(400, 'Invite up to 50 people at once.')
+  const r = await start(c, String(b.name ?? ''))
+  if (!r.ok) throw new Refused(400, r.say)
+  for (const e of emails) if (e !== me.email) await register(c.env).invite(r.room, e, me.id)
+  return c.json(r.slug)
+})
 gate.route('/api/site', site)
 
 // Everything from here on is inside one company.

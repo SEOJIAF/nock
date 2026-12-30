@@ -2,7 +2,7 @@ import { toast } from 'sonner'
 import { store } from './store'
 
 /** The windows of the app that can be opened from anywhere. */
-export type Panel = null | 'search' | 'settings' | 'connect' | 'people' | 'accounts'
+export type Panel = null | 'search' | 'settings' | 'connect' | 'people'
 export const panel = store<Panel>(null)
 export const drawer = store(false)
 export const mac = /Mac|iP(hone|ad)/.test(navigator.platform)

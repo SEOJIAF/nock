@@ -14,7 +14,10 @@ export type Role = 'owner' | 'admin' | 'member'
 export interface Account { person: Person; places: Place[] }
 export interface Listed { id: string; email: string; name: string; role: Role }
 export interface Invite { code: string; email: string; until: number }
-export interface Known { id: string; email: string; name: string; admin: boolean; companies: { name: string; alone: boolean }[] }
+/** An account as the admin of the site sees it. `alone`: nobody else is in that company. */
+export interface Known { id: string; email: string; name: string; admin: boolean; companies: { slug: string; name: string; role: Role; alone: boolean }[] }
+/** What the admin's panel shows. `role`: the admin's own in that company, if any. `into`: the company an invite is for. */
+export interface Site { people: Known[]; companies: { slug: string; name: string; role: Role | null }[]; invites: (Invite & { into: string })[] }
 export interface Link { kind: 'setup' | 'account' | 'company' | 'password'; email: string; name: string; known: boolean; company: string; by: string }
 export type Said<T = {}> = ({ ok: true } & T) | { ok: false; say: string }
 
@@ -255,20 +258,23 @@ export class Accounts extends DurableObject<Env> {
 
   // ——— the whole site ———
 
-  async everyone(): Promise<{ people: Known[]; invites: Invite[] }> {
+  /** Accounts and the names of companies, never what is in them. */
+  async everyone(me: string): Promise<Site> {
     this.db.exec('DELETE FROM invites WHERE until < ?', Date.now())
     return {
       people: this.many('SELECT id, email, name FROM people ORDER BY at').map((p) => ({
         ...p, admin: p.email === this.boss,
-        companies: this.many('SELECT c.name, (SELECT COUNT(*) FROM members x WHERE x.room = c.room) n FROM members m JOIN companies c ON c.room = m.room WHERE m.person = ? ORDER BY m.at', p.id).map((c) => ({ name: c.name, alone: c.n === 1 })),
+        companies: this.many('SELECT c.slug, c.name, m.role, (SELECT COUNT(*) FROM members x WHERE x.room = c.room) n FROM members m JOIN companies c ON c.room = m.room WHERE m.person = ? ORDER BY m.at', p.id).map(({ n, ...c }) => ({ ...c, alone: n === 1 })),
       })),
-      invites: this.many<Invite>(`SELECT code, email, until FROM invites WHERE kind = 'account' ORDER BY until DESC`),
+      companies: this.many('SELECT c.slug, c.name, m.role FROM companies c LEFT JOIN members m ON m.room = c.room AND m.person = ? ORDER BY c.at', me),
+      invites: this.many(`SELECT i.code, i.email, i.until, IFNULL(c.slug, '') "into" FROM invites i LEFT JOIN companies c ON c.room = i.room
+        WHERE i.kind = 'account' OR (i.kind = 'company' AND i.room IN (SELECT room FROM members WHERE person = ? AND role != 'member')) ORDER BY i.until DESC`, me),
     }
   }
   async inviteAccount(email: string, by: string): Promise<Said<{ code: string }>> {
     email = tidyEmail(email)
     if (!isEmail(email)) return no('That isn’t an email address.')
-    if (this.one('SELECT id FROM people WHERE email = ?', email)) return no('This person has an account already.')
+    if (this.one('SELECT id FROM people WHERE email = ?', email)) return no('This person has an account already, and can start companies. To get them into one of yours, choose it here.')
     return { ok: true, code: this.link('account', email, '', by) }
   }
   async uninviteAccount(code: string) { this.db.exec(`DELETE FROM invites WHERE code = ? AND kind = 'account'`, code) }

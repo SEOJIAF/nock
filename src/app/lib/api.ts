@@ -1,10 +1,10 @@
 import type { DocData, Version } from '@shared/types'
 import type { Found, OpenItem } from '../../worker/workspace'
-import type { Invite, Known, Listed, Role } from '../../worker/accounts'
+import type { Invite, Listed, Role, Site } from '../../worker/accounts'
 import { home } from './shelf'
 
-async function call<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
-  const res = await fetch(`${home}/api${path}`, { method, ...(body !== undefined && { body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } }) })
+async function call<T>(path: string, method = 'GET', body?: unknown, base = home): Promise<T> {
+  const res = await fetch(`${base}/api${path}`, { method, ...(body !== undefined && { body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } }) })
   if (res.status === 401) { location.reload(); throw new Error('Signed out') }
   if (!res.ok) throw new Error((await res.text()).trim() || 'That didn’t work. Try again.')
   return res.json()
@@ -30,20 +30,30 @@ export const api = {
   leaveCompany: () => call('/me/leave', 'POST', {}).then(() => location.assign('/')),
   signOut: () => fetch('/leave', { method: 'POST' }).then(() => location.assign('/')),
   // ——— this company ———
-  people: () => call<{ people: Listed[]; invites: Invite[] }>('/people'),
-  /** Answers with the link to send, like the two further down. */
-  invite: (email: string) => call<string>('/people/invite', 'POST', { email }),
-  uninvite: (code: string) => call(`/people/invite/${code}`, 'DELETE'),
-  setRole: (id: string, role: Role) => call(`/people/${id}/role`, 'POST', { role }),
-  remove: (id: string) => call(`/people/${id}`, 'DELETE'),
   rename: (name: string) => call('/company/name', 'POST', { name }),
   close: (name: string) => call('/company/close', 'POST', { name }).then(() => location.assign('/')),
   // ——— the whole site ———
-  everyone: () => call<{ people: Known[]; invites: Invite[] }>('/site/people'),
+  site: () => call<Site>('/site/people'),
+  /** Starts a company and makes an invite for each email. Answers with its address. */
+  found: (name: string, emails: string[]) => call<string>('/site/company', 'POST', { name, emails }),
+  /** Answers with the link to send, like the next one. */
   inviteAccount: (email: string) => call<string>('/site/invite', 'POST', { email }),
   uninviteAccount: (code: string) => call(`/site/invite/${code}`, 'DELETE'),
   passwordLink: (id: string) => call<string>(`/site/people/${id}/link`, 'POST', {}),
   removeAccount: (id: string) => call(`/site/people/${id}`, 'DELETE'),
+}
+
+/** The people of one company: the one that is open, or from the admin's panel any the admin runs. */
+export const team = (slug: string) => {
+  const at = `/${slug}`
+  return {
+    list: () => call<{ people: Listed[]; invites: Invite[] }>('/people', 'GET', undefined, at),
+    /** Answers with the link to send. */
+    invite: (email: string) => call<string>('/people/invite', 'POST', { email }, at),
+    uninvite: (code: string) => call(`/people/invite/${code}`, 'DELETE', undefined, at),
+    setRole: (id: string, role: Role) => call(`/people/${id}/role`, 'POST', { role }, at),
+    remove: (id: string) => call(`/people/${id}`, 'DELETE', undefined, at),
+  }
 }
 
 export interface Kept { name: string; path: string; type: string; size: number; w: number | null; h: number | null; original: string }

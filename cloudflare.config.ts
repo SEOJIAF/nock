@@ -14,8 +14,8 @@ export default defineConfig({
     compatibilityFlags: ['nodejs_compat'],
     workersDev: !domain,
     domains: domain ? [domain] : [],
-    // The app's own files carry no secrets. Everything else asks the Worker, which asks who it is.
-    assets: { htmlHandling: 'none', runWorkerFirst: ['/*', '!/assets/*'] },
+    // Every request asks the Worker, which asks who it is. Only the app's own files are open to all.
+    assets: { htmlHandling: 'none', runWorkerFirst: true },
     observability: { enabled: true, headSamplingRate: 1 },
     env: {
       Accounts: bindings.durableObject({ worker: 'nock', exportName: 'Accounts' }),

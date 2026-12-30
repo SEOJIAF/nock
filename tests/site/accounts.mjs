@@ -109,6 +109,20 @@ await api(boris, `/beta/api/people/${C.me.id}/role`, 'POST', { role: 'admin' })
 const byCarl = path((await inv(carl, 'beta', 'fred@example.com')).v)
 is('an admin can invite, but not take the company', [byCarl.startsWith('/join/'), (await api(carl, `/beta/api/people/${C.me.id}/role`, 'POST', { role: 'owner' })).s, (await api(carl, '/beta/api/company/close', 'POST', { name: 'Beta' })).s], [true, 403, 403])
 
+// ——— the admin's panel ———
+const panel = async (pass) => [await status('/admin', { ...web, ...as(pass) }), await status('/admin/new', { ...web, ...as(pass) }), await status('/admin/beta', { ...web, ...as(pass) }), (await api(pass, '/api/site/people')).s, (await api(pass, '/api/site/company', 'POST', { name: 'Mine' })).s]
+is('the panel opens for the admin, with no company in the address', [await status('/admin', { ...web, ...as(anna) }), await status('/admin/new', { ...web, ...as(anna) }), (await api(anna, '/api/site/people')).s], [200, 200, 200])
+is('and for nobody else', [await panel(boris), await panel(carl), await status('/admin', web), (await api(bearer(A.agentKey), '/api/site/people')).s, (await api(bearer(A.agentKey), '/api/site/company', 'POST', { name: 'Mine' })).s], [[404, 404, 404, 403, 403], [404, 404, 404, 403, 403], 401, 403, 403])
+is('a wrong email: nothing is started', [(await api(anna, '/api/site/company', 'POST', { name: 'Harbour', emails: ['gina@example.com', 'hugo'] })).s, (await api(anna, '/api/site/people')).v.companies.some((c) => c.name === 'Harbour')], [400, false])
+is('she starts another company with its own people', (await api(anna, '/api/site/company', 'POST', { name: 'Harbour', emails: ['gina@example.com', ' Boris@example.com', 'gina@example.com', 'admin@example.com'] })).v, 'harbour')
+const site = (await api(anna, '/api/site/people')).v
+const forHarbour = site.invites.filter((i) => i.into === 'harbour')
+is('there is a link for each of them', forHarbour.map((i) => i.email).sort(), ['boris@example.com', 'gina@example.com'])
+const gina = passOf(await form(`/join/${forHarbour.find((i) => i.email === 'gina@example.com').code}`, { name: 'Gina', password: 'gina password' }))
+is('whoever comes in is in that one only', [(await api(gina, '/harbour/api/me')).v.places.map((p) => p.slug), await status('/acme', { ...web, ...as(gina) }), (await api(gina, '/acme/api/me')).s], [['harbour'], 404, 404])
+is('people of her other company don’t see it', [(await api(carl, '/harbour/api/me')).s, (await api(carl, '/acme/api/me')).v.places.some((p) => p.slug === 'harbour')], [404, false])
+is('she sees who is in other people’s companies, not their links or pages', [site.companies.find((c) => c.slug === 'beta').role, site.people.find((p) => p.name === 'Boris').companies.map((c) => c.slug), site.invites.some((i) => i.into === 'beta'), JSON.stringify(site).includes('ak_'), (await api(anna, '/beta/api/people')).s], [null, ['beta', 'acme-2'], false, false, 404])
+
 // ——— open windows ———
 const open = (pass, p) => new Promise((done) => { const w = new WebSocket(base.replace('http', 'ws') + p, { headers: { cookie: `nock=${pass}`, origin: base } }); const s = { w, heard: 0 }; w.onmessage = () => { s.heard++ }; w.onopen = () => done(s); w.onerror = () => done(null) })
 is('no window without a pass, or into another company', [await open('p.nobody.9999999999.x', '/beta/live/workspace/main'), await open(anna, '/beta/live/workspace/main'), await open(anna, `/acme/live/page/${secretDoc.id}`)], [null, null, null])

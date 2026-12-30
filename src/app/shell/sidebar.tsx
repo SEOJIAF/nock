@@ -1,5 +1,5 @@
 import type { DocInfo } from '@shared/types'
-import { Bot, ChevronRight, ChevronsUpDown, CircleHelp, ContactRound, CopyPlus, FilePlus2, Link2, MoreHorizontal, PencilLine, Plus, Search, Settings, Trash2, Users } from 'lucide-react'
+import { Bot, ChevronRight, ChevronsUpDown, CircleHelp, CopyPlus, FilePlus2, Link2, MoreHorizontal, PencilLine, Plus, Search, Settings, ShieldUser, Trash2, Users } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { newDoc } from '../app'
@@ -11,6 +11,8 @@ import { copy, ctrl, cx, drawer, panel, sorry } from '../lib/ui'
 
 const opened = kept<string[]>('nock:opened', [])
 const setOpen = (id: string, on: boolean) => opened.set((o) => (on ? [...new Set([...o, id])] : o.filter((x) => x !== id)))
+/** The list on the left. On a phone it slides in. */
+export const column = (show: boolean) => cx('no-print fixed inset-y-0 left-0 z-40 flex w-[272px] flex-none flex-col bg-shell transition-transform duration-200 ease-out md:static md:z-auto md:translate-x-0', show ? 'translate-x-0' : '-translate-x-full')
 type Drop = { id: string; where: 'before' | 'in' | 'after' } | null
 
 export async function importFiles(files: Iterable<File>, parent: string | null = null) {
@@ -63,7 +65,7 @@ export function Sidebar({ here }: { here: string | null }) {
   return (
     <nav
       aria-label="Documents"
-      className={cx('no-print fixed inset-y-0 left-0 z-40 flex w-[272px] flex-none flex-col bg-shell transition-transform duration-200 ease-out md:static md:z-auto md:translate-x-0', show ? 'translate-x-0' : '-translate-x-full')}
+      className={column(show)}
       onDragOver={(e) => { if (!drag && e.dataTransfer.types.includes('Files')) { e.preventDefault(); setOver(true) } }}
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false) }}
       onDrop={(e) => { setOver(false); if (!drag && e.dataTransfer.files.length) { e.preventDefault(); void importFiles(e.dataTransfer.files) } }}
@@ -74,7 +76,7 @@ export function Sidebar({ here }: { here: string | null }) {
           <Menu align="start" width={248} trigger={<button className="tool !w-7 !px-0" aria-label="Your companies"><ChevronsUpDown /></button>}>
             {places.map((p) => <Item key={p.slug} on={p.slug === company.slug} icon={<span className="grid size-5 place-items-center rounded bg-ink text-[11px] font-bold text-page">{p.name[0]?.toUpperCase()}</span>} onClick={() => { if (p.slug !== company.slug) location.assign(`/${p.slug}`) }}>{p.name}</Item>)}
             <Item icon={<Plus />} onClick={() => location.assign('/new')}>Start another company</Item>
-            {me.admin && <><Rule /><Item icon={<ContactRound />} onClick={() => panel.set('accounts')}>Everyone on this site</Item></>}
+            {me.admin && <><Rule /><Item icon={<ShieldUser />} onClick={() => location.assign('/admin')}>Admin</Item></>}
           </Menu>
         )}
         <Tool label="New page" keys={`${ctrl}Alt+N`} side="bottom" onClick={() => void newDoc()}><FilePlus2 /></Tool>
@@ -94,6 +96,7 @@ export function Sidebar({ here }: { here: string | null }) {
         <button className="side-row" onClick={() => panel.set('connect')}><Bot /><span>Connect an agent</span></button>
         {company.role !== 'member' && <button className="side-row" onClick={() => panel.set('people')}><Users /><span>People</span></button>}
         <button className="side-row" onClick={() => panel.set('settings')}><Settings /><span>Settings</span></button>
+        {me.admin && <a className="side-row" href="/admin"><ShieldUser /><span>Admin</span></a>}
       </div>
       {over && <div className="pointer-events-none absolute inset-2 grid place-items-center rounded-xl border-2 border-ink bg-page/90 font-semibold">Drop to make pages</div>}
     </nav>

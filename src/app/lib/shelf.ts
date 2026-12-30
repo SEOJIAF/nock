@@ -30,7 +30,7 @@ if (params.has('key') || params.has('password')) {
   history.replaceState(null, '', location.pathname + (params.size ? `?${params}` : '') + location.hash)
 }
 
-if (!bare) {
+if (!bare && home) {
   const socket = new PartySocket({ host: location.host, basePath: `${home}/live/workspace/main`.slice(1) })
   /** Looks again at who we are here. Whoever may no longer come in gets the door. */
   const again = () => fetch(`${home}/api/me`).then(async (r) => { if (r.ok) setShelf(await r.json()); else if (r.status === 401 || r.status === 404) location.reload() }, () => {})

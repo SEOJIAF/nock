@@ -1,6 +1,6 @@
 import { STATUS_LABEL } from '@shared/types'
 import { Command } from 'cmdk'
-import { Bot, Building2, CircleHelp, ContactRound, FilePlus2, Moon, Search as Glass, LogOut, Settings, Sun, UserPlus } from 'lucide-react'
+import { Bot, Building2, CircleHelp, ShieldUser, FilePlus2, Moon, Search as Glass, LogOut, Settings, Sun, UserPlus } from 'lucide-react'
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import type { Found } from '../../worker/workspace'
 import { newDoc } from '../app'
@@ -41,7 +41,7 @@ export function Search() {
     ['Connect an agent', <Bot />, () => panel.set('connect')],
     [dark ? 'Light colors' : 'Dark colors', dark ? <Sun /> : <Moon />, () => look.set(dark ? 'light' : 'dark')],
     ...(place.role !== 'member' ? [['Invite someone', <UserPlus />, () => panel.set('people')]] : []),
-    ...(me.admin ? [['Everyone on this site', <ContactRound />, () => panel.set('accounts')]] : []),
+    ...(me.admin ? [['Admin', <ShieldUser />, () => location.assign('/admin')]] : []),
     ...(me.agent ? [] : [['Start another company', <Building2 />, () => location.assign('/new')]]),
     ['Settings', <Settings />, () => panel.set('settings')],
     ...(me.agent ? [] : [['Sign out', <LogOut />, () => void api.signOut()]]),

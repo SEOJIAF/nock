@@ -13,6 +13,15 @@
       document.documentElement.classList.add('js')
       const look = localStorage.getItem('nock:look')
       if (look === 'dark' || (look !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark')
+
+      // Right after an update one of our files can be missing for a moment. Look again shortly, a few times.
+      addEventListener('error', (e) => {
+        const n = Number(sessionStorage.getItem('nock:again'))
+        if (window.started || n > 5 || !/^(SCRIPT|LINK)$/.test(e.target.tagName)) return
+        window.started = true
+        sessionStorage.setItem('nock:again', n + 1)
+        setTimeout(() => location.reload(), 1500)
+      }, true)
     </script>
     <style>.js #readable { display: none }</style>
   </head>

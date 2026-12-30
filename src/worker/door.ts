@@ -92,12 +92,12 @@ ${say(a.wrong)}`)
 }
 
 const list = (places: { slug: string; name: string }[]) => `<ul>${places.map((p) => `<li><a href="/${esc(p.slug)}">${esc(p.name)}</a></li>`).join('')}</ul>`
-export const newPage = (a: { email: string; places: { slug: string; name: string }[]; wrong?: string }) => sheet('Nock', `<h1>${a.places.length ? 'Start another company' : 'Name your company'}</h1>
+export const newPage = (a: { email: string; admin: boolean; places: { slug: string; name: string }[]; wrong?: string }) => sheet('Nock', `<h1>${a.places.length ? 'Start another company' : 'Name your company'}</h1>
 <p>It gets its own documents, pictures and people. Nobody sees them until you invite them.</p>
 <form method="post" action="/new">
 ${field('name', 'Name', 'autocomplete="organization" maxlength="40" autofocus', '<button>Start</button>')}
 </form>
-${say(a.wrong)}${a.places.length ? `<p class="hint">Or go back to ${a.places.map((p) => `<a href="/${esc(p.slug)}">${esc(p.name)}</a>`).join(', ')}</p>` : ''}
+${say(a.wrong)}${a.places.length ? `<p class="hint">Or go back to ${a.places.map((p) => `<a href="/${esc(p.slug)}">${esc(p.name)}</a>`).join(', ')}</p>` : ''}${a.admin ? '<p class="hint">You run this site: <a href="/admin">open the admin panel</a></p>' : ''}
 ${who(a.email)}`)
 
 export const lostPage = (a: { email: string; places: { slug: string; name: string }[] }) => sheet('Nock', `<h1>This page isn’t here</h1>

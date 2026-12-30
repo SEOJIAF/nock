@@ -73,12 +73,17 @@ Then say "clean up the page about reminders". You see what changed, and one clic
 
 ## Accounts and companies
 
-- **The admin** runs the site and invites people to make an account.
-- **Anyone with an account** can start companies. Each has its own pages, files and people, and nobody outside can see in. That includes the admin.
+- **The admin** runs the site from a panel at `/admin`: invites people to start a company of their own or to join one of the admin's, starts more companies, and sees who is in each.
+- **Anyone with an account** can start companies. Each has its own pages, files and people, and nobody outside can read them. That includes the admin, who sees names and people but no pages.
 - **Owners and admins of a company** invite their team. One person can be in several companies and switch between them.
 - **An agent key** belongs to one person in one company. It can read and change pages, and nothing else.
 
 Invites are links that work once, for a week. You send them yourself: the site sends no emails.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/admin-dark.webp">
+  <img src="docs/admin-light.webp" alt="The admin's panel: an invite form, everyone with an account and their companies, and the list of companies on the left">
+</picture>
 
 ## Run it
 
@@ -122,7 +127,7 @@ The second one needs a fresh local site: stop it, delete `.cloudflare/state`, st
 | `src/worker` | Accounts and companies (`accounts.ts`, `gate.ts`), live editing, history, files, what agents read (`guide.ts`) and MCP |
 | `src/app/doc` | The page: editor, arrows (`route.ts` decides how a line travels), toolbars, comments, history |
 | `src/app/blocks` | Pictures, charts, diagrams, callouts, embeds |
-| `src/app/shell` | List of pages, first page, search, people, settings |
+| `src/app/shell` | List of pages, first page, search, people, settings, the admin's panel |
 
 Rules worth knowing:
 

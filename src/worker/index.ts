@@ -8,6 +8,7 @@ import { gate, meOf, remember, wantsText, type App, type C } from './gate'
 import { guide } from './guide'
 import { mcp } from './mcp'
 import { splitPath } from './names'
+import { shell } from './shell'
 import { pageRoom } from './workspace'
 
 export { Accounts } from './accounts'
@@ -168,7 +169,6 @@ app.route('/api', api)
 // ——— the app itself ———
 async function html(c: C, ref?: string): Promise<Response> {
   const desk = c.get('desk')
-  const page = await c.env.ASSETS.fetch(new URL('/index.html', c.req.url))
   await remember(c)
   let title = desk.place.name
   let readable = ''
@@ -180,25 +180,29 @@ async function html(c: C, ref?: string): Promise<Response> {
       readable = await desk.read(info.id)
     } catch (e) { if (!(e instanceof Refused)) throw e }
   } else readable = await desk.index()
-  const boot = JSON.stringify({ ...meOf(c), docs: await desk.docs() }).replace(/</g, '\\u003c')
-  const safe = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  return new HTMLRewriter()
-    .on('title', { element: (e) => { e.setInnerContent(title) } })
-    .on('#boot', { element: (e) => { e.setInnerContent(boot, { html: true }) } })
-    // The same page for a reader without scripts: agents that fetch the address get the whole text.
-    .on('#readable', { element: (e) => { e.setInnerContent(`<pre>${safe(readable)}</pre>`, { html: true }) } })
-    .transform(new Response(page.body, { status: 200, headers: { ...Object.fromEntries(c.res.headers), 'Content-Type': 'text/html; charset=utf-8' } }))
+  return shell(c, { title, readable, boot: { ...meOf(c), docs: await desk.docs() } })
 }
 app.get('/', (c) => (wantsText(c.req.raw) ? c.get('desk').index().then((t) => md(c, t)) : html(c)))
 app.get('/open', (c) => html(c))
 app.get('/trash', (c) => html(c))
 app.get('*', (c) => c.env.ASSETS.fetch(c.req.raw))
 
+/** The app's own files. Their names change with what is in them, so they are kept for good. One that is missing is not:
+ *  right after a deploy it may only not have arrived here yet. */
+async function file(request: Request, env: Env) {
+  const res = await env.ASSETS.fetch(request as any)
+  const out = new Response(res.body as any, res as any)
+  out.headers.set('Cache-Control', res.ok || res.status === 304 ? 'public, max-age=31536000, immutable' : 'no-store')
+  out.headers.set('X-Content-Type-Options', 'nosniff')
+  return out
+}
+
 export default {
   fetch(request: Request, env: Env, ctx: ExecutionContext) {
     const url = new URL(request.url)
     // `npm run dev` serves the app from its sources. Online there is only /assets, which never gets here.
     if (import.meta.env.DEV && /^\/(@|src\/|node_modules\/)/.test(url.pathname)) return env.ASSETS.fetch(request as any)
+    if (url.pathname.startsWith('/assets/')) return file(request, env)
     const { slug, rest } = splitPath(url.pathname)
     url.pathname = rest
     const inner = new Request(url, request)
