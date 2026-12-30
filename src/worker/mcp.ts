@@ -3,13 +3,14 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
 import { z } from 'zod'
 import { Refused, type Desk } from './desk'
+import { PRIORITIES, TASK_STATUSES, type Task } from '../shared/types'
 import { CARE, FORMAT } from './guide'
 
 const base64 = (bytes: Uint8Array) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s) }
 
 export async function mcp(request: Request, desk: Desk): Promise<Response> {
   const server = new McpServer({ name: 'nock', version: '1.0.0' }, {
-    instructions: `The documents of ${desk.place.name}. Read one, change it with small exact edits, point at things in pictures with arrows. People can take back anything you change with one click.\n\n${FORMAT}\n\n${CARE}`,
+    instructions: `The documents of ${desk.place.name}. Read one, change it with small exact edits, point at things in pictures with arrows. Tasks on the board are yours to read, make and move too. People can take back anything you change with one click.\n\n${FORMAT}\n\n${CARE}`,
   })
   const text = (t: string) => ({ content: [{ type: 'text' as const, text: t }] })
   const picture = (data: Uint8Array, mimeType: string) => ({ content: [{ type: 'image' as const, data: base64(data), mimeType }] })
@@ -35,6 +36,34 @@ export async function mcp(request: Request, desk: Desk): Promise<Response> {
   tool('see_page', 'See the page', 'A photograph of the document as people see it, arrows and charts included. Takes a few seconds, so once at the end is enough.', { doc }, async (a) => picture(await desk.shot(a.doc), 'image/png'), true)
   tool('add_file', 'Add a file', `Keeps a picture or file from the web and answers with the Markdown for it. For a file on this computer run: curl -F file=@PATH "${desk.origin}/f?key=${desk.key}"`, { url: z.string() }, async (a) => { const f = await desk.fetchFile(a.url); return text(`${f.markdown}\n${f.w ? `${f.w} × ${f.h}` : `${f.size} bytes`}`) })
   tool('note', 'Leave or finish a note', 'Finishes or answers a note (give its id), or leaves a new one for the team on some words.', { doc, id: z.string().optional(), done: z.boolean().optional(), reply: z.string().optional(), quote: z.string().optional().describe('Exact words to leave a new note on'), text: z.string().optional() }, async (a) => a.id ? said(await desk.answer(a.doc, a.id, a), 'Noted.') : said(await desk.note(a.doc, { quote: a.quote, text: a.text ?? a.reply ?? '' }), 'Left a note.'))
+
+  // ——— tasks ———
+  const status = z.enum(TASK_STATUSES as [string, ...string[]])
+  const priority = z.enum(PRIORITIES as [string, ...string[]])
+  const fields = {
+    title: z.string().optional(),
+    description: z.string().optional(),
+    status: status.optional(),
+    priority: priority.optional(),
+    assignees: z.array(z.string()).optional().describe('People by name, or "me" for whoever you work for. Replaces who was on it; [] for nobody'),
+    agent: z.boolean().optional().describe('True when an agent should pick it up'),
+    labels: z.array(z.string()).optional().describe('Replaces the labels'),
+    due: z.string().nullable().optional().describe('A day like 2027-01-31, or null for none'),
+    doc: z.string().nullable().optional().describe('A document it belongs to: id, address or exact title'),
+    parent: z.string().nullable().optional().describe('Makes it a subtask of this task, like T-12'),
+  }
+  const saidTask = (t: Task, did: string) => text(`${did} ${t.ref} · ${t.title} · ${t.status}${t.priority !== 'none' ? ` · ${t.priority}` : ''}${t.due ? ` · due ${t.due}` : ''}\n${desk.at}/tasks`)
+  tool('list_tasks', 'List tasks', 'The board, column by column, with who does what. Filter to find yours.', {
+    status: z.array(status).optional(), assignee: z.string().optional().describe('A name, "me", or "none"'), label: z.string().optional(), priority: z.array(priority).optional(),
+    agent: z.boolean().optional().describe('Only tasks meant for an agent'), q: z.string().optional().describe('Words in the title, or T-12'), parent: z.string().optional().describe('Subtasks of this task, or "none" for top-level ones'),
+  }, async (a) => text(await desk.tasksText(a)), true)
+  tool('create_task', 'Make a task', 'Adds a task to the board. It lands at the bottom of its column, "todo" unless said.', { ...fields, title: z.string() }, async (a) => saidTask(await desk.createTask(a), 'Made'))
+  tool('update_task', 'Change a task', 'Changes only what you give: status, people, priority, due day, labels and the rest. Moving it to "done" finishes it.', { task: z.string().describe('Like T-12'), ...fields, before: z.string().optional().describe('With status: put it right above this task in the column') }, async (a) => {
+    const { task, before, ...ask } = a
+    const moved = before && ask.status ? await desk.moveTask(task, ask.status, before) : null
+    if (moved) delete ask.status
+    return saidTask(Object.keys(ask).length || !moved ? await desk.updateTask(task, ask) : moved, 'Changed')
+  })
 
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true })
   await server.connect(transport)

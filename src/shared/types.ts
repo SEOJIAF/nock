@@ -93,3 +93,63 @@ export const CHARTS = ['bar', 'line', 'area', 'donut', 'scatter'] as const
 export type ChartKind = (typeof CHARTS)[number]
 
 export const DEFAULT_ARROW = 'red'
+
+// ——— tasks ———
+
+export type TaskStatus = 'backlog' | 'todo' | 'in_progress' | 'done' | 'canceled'
+/** The board's columns, left to right. */
+export const TASK_STATUSES: TaskStatus[] = ['backlog', 'todo', 'in_progress', 'done', 'canceled']
+export const TASK_STATUS_LABEL: Record<TaskStatus, string> = { backlog: 'Backlog', todo: 'Todo', in_progress: 'In progress', done: 'Done', canceled: 'Canceled' }
+/** Finished one way or the other: it has a `doneAt`. */
+export const isClosed = (s: TaskStatus) => s === 'done' || s === 'canceled'
+
+export type Priority = 'none' | 'low' | 'medium' | 'high' | 'urgent'
+/** Most pressing first. */
+export const PRIORITIES: Priority[] = ['urgent', 'high', 'medium', 'low', 'none']
+export const PRIORITY_LABEL: Record<Priority, string> = { urgent: 'Urgent', high: 'High', medium: 'Medium', low: 'Low', none: 'No priority' }
+
+/** One task on the board. People are their account ids; `doc` and `parent` are ids too. */
+export interface Task {
+  id: string
+  /** Counts up per company and is never used twice. `ref` is the same as "T-42". */
+  n: number
+  ref: string
+  title: string
+  description: string
+  status: TaskStatus
+  priority: Priority
+  assignees: string[]
+  /** Meant for an AI agent to pick up, like a note's `agent`. */
+  agent: boolean
+  labels: string[]
+  /** A day, "2027-01-31". */
+  due: string | null
+  doc: string | null
+  parent: string | null
+  /** Order within its column: lower is higher up. */
+  pos: number
+  createdBy: string
+  createdAt: number
+  updatedBy: string
+  updatedAt: number
+  doneAt: number | null
+  trashedAt: number | null
+}
+
+/** What can be set when making or changing a task. Everything is optional except a new task's title. */
+export interface TaskAsk {
+  title?: string
+  description?: string
+  status?: TaskStatus
+  priority?: Priority
+  assignees?: string[]
+  agent?: boolean
+  labels?: string[]
+  due?: string | null
+  doc?: string | null
+  parent?: string | null
+  trashed?: boolean
+}
+
+/** Someone in the company, for picking who does a task. */
+export interface Member { id: string; name: string }

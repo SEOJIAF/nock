@@ -214,6 +214,10 @@ export class Accounts extends DurableObject<Env> {
     await (await this.shelf(room)).wipe()
   }
 
+  /** Only names: what anyone in the company may see of the others. */
+  async members(room: string): Promise<{ id: string; name: string }[]> {
+    return this.many('SELECT p.id, p.name FROM members m JOIN people p ON p.id = m.person WHERE m.room = ? ORDER BY p.name COLLATE NOCASE', room)
+  }
   async list(room: string): Promise<{ people: Listed[]; invites: Invite[] }> {
     this.db.exec('DELETE FROM invites WHERE until < ?', Date.now())
     return {

@@ -1,5 +1,5 @@
 /** What an agent reads to work here. Short, because it is read every time. */
-import { CALLOUTS, CHARTS, COLORS, HIGHLIGHTS } from '../shared/types'
+import { CALLOUTS, CHARTS, COLORS, HIGHLIGHTS, PRIORITIES, TASK_STATUSES } from '../shared/types'
 
 export const FORMAT = `Documents are GitHub Markdown plus braces. Everything you see when you read is exactly what you can write.
 
@@ -57,6 +57,9 @@ The key goes on every address as \`${k}\`, or as \`Authorization: Bearer ${key}\
 | Add a picture or file | \`curl -F file=@shot.png "${origin}/f${k}"\` · from the web: \`POST /f\` with \`{"url":"https://…"}\` · answers with the Markdown to paste |
 | Finish or answer a note | \`POST /d/ID/note/NOTE\` with \`{"done":true,"reply":"Shortened it"}\` |
 | Leave a note for the team | \`POST /d/ID/note\` with \`{"quote":"exact words","text":"Is this still true?"}\` |
+| See the tasks | \`GET /tasks.md\` · only some: \`&assignee=me\`, \`&status=todo,in_progress\`, \`&agent\` for the ones meant for you |
+| Make a task | \`POST /api/tasks\` with \`{"title":"Write the pricing page","assignees":["me"],"priority":"high","due":"2027-01-31"}\` |
+| Change one | \`PATCH /api/tasks/T-12\` with only what changes: \`{"status":"done"}\` · statuses: ${TASK_STATUSES.join(', ')} · priorities: ${PRIORITIES.join(', ')} |
 
 Python's own \`urllib\` is turned away with a 403 before it gets here. Give it any other \`User-Agent\`, or use curl or requests.
 

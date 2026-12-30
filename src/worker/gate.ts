@@ -140,7 +140,7 @@ gate.use('*', async (c, next) => {
   if (place) {
     const said = url.searchParams.get('as') ?? c.req.header('x-agent')
     const agent = (said ?? AGENTS.find(([re]) => re.test(c.req.header('user-agent') ?? ''))?.[1] ?? 'An agent').slice(0, 40)
-    const by: Who = kind === 'p' ? { name: account.person.name, agent: false } : { name: `${agent} for ${account.person.name}`, agent: true }
+    const by: Who = kind === 'p' ? { name: account.person.name, agent: false, person: account.person.id } : { name: `${agent} for ${account.person.name}`, agent: true, person: account.person.id }
     c.set('desk', new Desk(c.env, url.origin, place, by))
   }
   await next()
@@ -251,6 +251,8 @@ gate.post('/api/me/agent-key', async (c) => { self(c); const key = await registe
 gate.post('/api/me/leave', async (c) => { const me = self(c); return fine(c, await register(c.env).remove(c.get('desk').place.room, me.id)) })
 
 const [ADMIN, OWNER] = [['owner', 'admin'], ['owner']]
+/** Who is in the company, for everyone in it: enough to pick who does a task. */
+gate.get('/api/members', async (c) => c.json(await c.get('desk').members()))
 gate.get('/api/people', async (c) => { const { reg, room } = await must(c, ...ADMIN); return c.json(await reg.list(room)) })
 gate.post('/api/people/invite', async (c) => { const { reg, room, me } = await must(c, ...ADMIN); return linkTo(c, await reg.invite(room, String((await body(c)).email ?? ''), me.id)) })
 gate.delete('/api/people/invite/:code', async (c) => { const { reg, room } = await must(c, ...ADMIN); await reg.uninvite(room, c.req.param('code')); return c.json(true) })

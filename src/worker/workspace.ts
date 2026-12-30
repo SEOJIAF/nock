@@ -1,10 +1,11 @@
 /** One company's shelf: which documents there are and what they say, for search. Who may look is `accounts.ts`. */
 import { getServerByName, Server, type Connection, type ConnectionContext } from 'partyserver'
 import { docId } from '../shared/id'
-import type { DocInfo, Status } from '../shared/types'
+import type { DocInfo, Status, Task, TaskAsk, TaskStatus } from '../shared/types'
 import type { Env } from './env'
 import type { Page } from './page'
 import type { Kind } from './pass'
+import { createTask, deleteTask, findTask, listTasks, moveTask, setUp, unlinkDocs, updateTask, type Done, type Sql, type TaskFilter } from './tasks'
 
 /** The name of a document's own object. The first company's are bare: they were there before there were several. */
 export const pageRoom = (room: string, id: string) => (room === 'main' ? id : `${room}.${id}`)
@@ -24,6 +25,7 @@ export const seatOf = (ctx: ConnectionContext): Seat => {
 export class Workspace extends Server<Env> {
   static options = { hibernate: true }
   private get db() { return this.ctx.storage.sql }
+  private get rows() { return this.ctx.storage.sql as unknown as Sql }
 
   async onStart() {
     this.db.exec(`
@@ -34,6 +36,7 @@ export class Workspace extends Server<Env> {
       CREATE TABLE IF NOT EXISTS links (src TEXT, dst TEXT, PRIMARY KEY (src, dst));
       CREATE TABLE IF NOT EXISTS items (doc TEXT, n INTEGER, kind TEXT, text TEXT, agent INTEGER, PRIMARY KEY (doc, n));
     `)
+    setUp(this.rows)
   }
 
   // ——— windows ———
@@ -119,7 +122,9 @@ export class Workspace extends Server<Env> {
     if (!doc?.trashedAt) return []
     const ids = this.family(id)
     for (const d of ids) for (const q of ['DELETE FROM docs WHERE id = ?', 'DELETE FROM words WHERE id = ?', 'DELETE FROM links WHERE src = ?', 'DELETE FROM items WHERE doc = ?']) this.db.exec(q, d)
+    unlinkDocs(this.rows, ids)
     this.tell()
+    this.tellTasks()
     return ids
   }
 
@@ -138,6 +143,16 @@ export class Workspace extends Server<Env> {
     return this.db.exec(`SELECT i.doc, d.title, i.kind, i.text, i.agent FROM items i JOIN docs d ON d.id = i.doc WHERE d.trashedAt IS NULL ORDER BY d.updatedAt DESC, i.n`).toArray().map((r: any) => ({ ...r, agent: !!r.agent })) as OpenItem[]
   }
 
+  // ——— tasks ———
+
+  async tasks(f: TaskFilter = {}): Promise<Task[]> { return listTasks(this.rows, f) }
+  async task(ref: string): Promise<Task | null> { return findTask(this.rows, ref) }
+  async createTask(ask: TaskAsk, by: string) { return this.told(createTask(this.rows, ask, by)) }
+  async updateTask(ref: string, ask: TaskAsk, by: string) { return this.told(updateTask(this.rows, ref, ask, by)) }
+  async moveTask(ref: string, status: TaskStatus, before: string | null, by: string) { return this.told(moveTask(this.rows, ref, status, before, by)) }
+  async deleteTask(ref: string) { return this.told(deleteTask(this.rows, ref)) }
+  private told<T>(r: Done<T>) { if (r.ok) this.tellTasks(); return r }
+
   // ——— everyone looking ———
 
   private async tell(to?: Connection) {
@@ -145,5 +160,11 @@ export class Workspace extends Server<Env> {
     if (to) to.send(text)
     else this.broadcast(text)
   }
-  onConnect(c: Connection, ctx: ConnectionContext) { c.setState(seatOf(ctx)); this.tell(c) }
+  /** The board, for every open window. Trashed tasks are only on request. */
+  private tellTasks(to?: Connection) {
+    const text = JSON.stringify({ tasks: listTasks(this.rows) })
+    if (to) to.send(text)
+    else this.broadcast(text)
+  }
+  onConnect(c: Connection, ctx: ConnectionContext) { c.setState(seatOf(ctx)); this.tell(c); this.tellTasks(c) }
 }

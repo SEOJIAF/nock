@@ -2,12 +2,13 @@
 import { imageSize } from 'image-size'
 import { getServerByName } from 'partyserver'
 import { docId, docPath, idFromSlug, shortId, slugify } from '../shared/id'
-import type { DocInfo, Status } from '../shared/types'
+import type { DocInfo, Member, Status, Task, TaskAsk, TaskStatus } from '../shared/types'
 import type { Place } from './accounts'
 import type { Env, Who } from './env'
 import { MAX_FILE, type FileInfo } from './files'
 import { notesFor, type Outcome, type Refusal } from './page'
 import { shoot, withGrid } from './pictures'
+import { tasksMarkdown, type Done, type TaskFilter } from './tasks'
 import { pageRoom } from './workspace'
 
 export class Refused extends Error { constructor(public status: number, message: string) { super(message) } }
@@ -90,6 +91,47 @@ export class Desk {
     const found = await (await this.shelf()).search(q)
     if (!found.length) return `Nothing mentions "${q}".\n`
     return found.map((f) => `- [${f.title || 'Untitled'}](/d/${f.id}.md) · ${f.status}\n  ${f.snippet.replace(/\u0002|\u0003/g, '**').replace(/\s+/g, ' ')}`).join('\n') + '\n'
+  }
+
+  // ——— tasks ———
+
+  async members(): Promise<Member[]> { return this.env.Accounts.get(this.env.Accounts.idFromName('main')).members(this.place.room) }
+  /** A person by id, by name, or "me": whoever asks, or whoever an agent works for. */
+  private async person(ref: string, all: Member[]): Promise<string> {
+    const r = ref.trim().replace(/^@/, '')
+    if (r.toLowerCase() === 'me') { if (!this.who.person) throw new Refused(400, 'Nobody in particular is asking, so "me" is nobody.'); return this.who.person }
+    const hit = all.find((m) => m.id === r) ?? all.find((m) => m.name.toLowerCase() === r.toLowerCase()) ?? all.filter((m) => m.name.toLowerCase().startsWith(r.toLowerCase())).at(0)
+    if (!hit) throw new Refused(404, `Nobody here is called "${ref}". There are: ${all.map((m) => m.name).join(', ') || 'nobody'}.`)
+    return hit.id
+  }
+  /** Turns names and addresses into ids before the shelf sees them. */
+  private async resolve(ask: TaskAsk): Promise<TaskAsk> {
+    const out = { ...ask }
+    if (Array.isArray(ask.assignees)) { const all = await this.members(); out.assignees = await Promise.all(ask.assignees.map((a) => this.person(String(a), all))) }
+    if (ask.doc) out.doc = (await this.find(ask.doc)).id
+    return out
+  }
+  private settled<T>(r: Done<T>): T { if (!r.ok) throw new Refused(r.status, r.error); return r.task }
+
+  async tasks(f: TaskFilter = {}): Promise<Task[]> {
+    const ask = { ...f }
+    if (f.assignee && f.assignee !== 'none') ask.assignee = await this.person(f.assignee, await this.members())
+    if (f.doc) ask.doc = (await this.find(f.doc)).id
+    return (await (await this.shelf()).tasks(ask)) as Task[]
+  }
+  async task(ref: string): Promise<Task> {
+    const t = (await (await this.shelf()).task(ref)) as Task | null
+    if (!t) throw new Refused(404, `There is no task "${ref}".`)
+    return t
+  }
+  async createTask(ask: TaskAsk): Promise<Task> { return this.settled((await (await this.shelf()).createTask(await this.resolve(ask), this.who.name)) as Done) }
+  async updateTask(ref: string, ask: TaskAsk): Promise<Task> { return this.settled((await (await this.shelf()).updateTask(ref, await this.resolve(ask), this.who.name)) as Done) }
+  async moveTask(ref: string, status: TaskStatus, before: string | null): Promise<Task> { return this.settled((await (await this.shelf()).moveTask(ref, status, before, this.who.name)) as Done) }
+  async deleteTask(ref: string) { return this.settled((await (await this.shelf()).deleteTask(ref)) as Done<{ id: string }>) }
+  async tasksText(f: TaskFilter = {}): Promise<string> {
+    const [tasks, all] = [await this.tasks(f), await this.members()]
+    const names = new Map(all.map((m) => [m.id, m.name]))
+    return tasksMarkdown(tasks, (id) => names.get(id) ?? 'someone who left', `Tasks in ${this.place.name}`) + '\nTo make or change one: /agents.md\n'
   }
 
   // ——— files ———

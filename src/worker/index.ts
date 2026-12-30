@@ -2,6 +2,7 @@
 import { Hono } from 'hono'
 import { getServerByName } from 'partyserver'
 import { docPath, idFromSlug } from '../shared/id'
+import { PRIORITIES, TASK_STATUSES, type Priority, type TaskStatus } from '../shared/types'
 import { Refused } from './desk'
 import type { Env } from './env'
 import { gate, meOf, remember, wantsText, type App, type C } from './gate'
@@ -9,6 +10,7 @@ import { guide } from './guide'
 import { mcp } from './mcp'
 import { splitPath } from './names'
 import { shell } from './shell'
+import type { TaskFilter } from './tasks'
 import { pageRoom } from './workspace'
 
 export { Accounts } from './accounts'
@@ -68,6 +70,7 @@ app.get('/agents.md', (c) => md(c, guide(c.get('desk').origin, c.get('desk').key
 app.get('/llms.txt', (c) => md(c, guide(c.get('desk').origin, c.get('desk').key, c.get('desk').place.name)))
 app.get('/index.md', async (c) => md(c, await c.get('desk').index()))
 app.get('/search', async (c) => (wantsText(c.req.raw) || c.get('kind') === 'k' ? md(c, await c.get('desk').search(c.req.query('q') ?? '')) : html(c)))
+app.get('/tasks.md', async (c) => md(c, await c.get('desk').tasksText(filterOf(c))))
 app.all('/mcp', (c) => mcp(c.req.raw, c.get('desk')))
 
 app.post('/d', async (c) => { const r = await c.get('desk').create(await c.req.text(), c.req.query('parent')); return told(c, r, { id: r.id }) })
@@ -136,8 +139,42 @@ app.get('/f/:name', async (c) => {
   return out
 })
 
+// ——— tasks ———
+const listOf = <T extends string>(c: C, k: string, known: readonly T[]): T[] | undefined => {
+  const v = c.req.query(k)?.split(',').map((x) => x.trim()).filter(Boolean)
+  const odd = v?.find((x) => !known.includes(x as T))
+  if (odd) throw new Refused(400, `There is no ${k} "${odd}". There are: ${known.join(', ')}.`)
+  return v as T[] | undefined
+}
+/** ?status=todo,in_progress&assignee=me&label=bug&priority=urgent,high&parent=none&doc=ID&agent&q=words&trashed */
+function filterOf(c: C): TaskFilter {
+  const q = (k: string) => c.req.query(k) || undefined
+  return {
+    status: listOf<TaskStatus>(c, 'status', TASK_STATUSES), priority: listOf<Priority>(c, 'priority', PRIORITIES),
+    assignee: q('assignee'), label: q('label'), parent: q('parent'), doc: q('doc'), q: q('q'),
+    agent: c.req.query('agent') === undefined ? undefined : c.req.query('agent') !== 'false', trashed: flag(c, 'trashed'),
+  }
+}
+const askOf = async (c: C) => {
+  const b = await c.req.json().catch(() => null)
+  if (!b || typeof b !== 'object' || Array.isArray(b)) throw new Refused(400, 'Send JSON like {"title":"Write the pricing page","status":"todo","assignees":["me"]}.')
+  return b as any
+}
+const tasks = new Hono<App>()
+tasks.get('/', async (c) => c.json(await c.get('desk').tasks(filterOf(c))))
+tasks.post('/', async (c) => c.json(await c.get('desk').createTask(await askOf(c)), 201))
+tasks.get('/:ref', async (c) => c.json(await c.get('desk').task(c.req.param('ref'))))
+tasks.patch('/:ref', async (c) => c.json(await c.get('desk').updateTask(c.req.param('ref'), await askOf(c))))
+tasks.post('/:ref/move', async (c) => {
+  const b = await askOf(c)
+  if (typeof b.status !== 'string') throw new Refused(400, 'Send JSON like {"status":"in_progress","before":"T-12"}. Leave out "before" for the bottom of the column.')
+  return c.json(await c.get('desk').moveTask(c.req.param('ref'), b.status, b.before ?? null))
+})
+tasks.delete('/:ref', async (c) => c.json(await c.get('desk').deleteTask(c.req.param('ref'))))
+
 // ——— for the app ———
 const api = new Hono<App>()
+api.route('/tasks', tasks)
 api.post('/docs', async (c) => {
   const b = await c.req.json() as any
   if (b.markdown) return c.json({ id: (await c.get('desk').create(b.markdown, b.parent)).id })
@@ -185,6 +222,7 @@ async function html(c: C, ref?: string): Promise<Response> {
 app.get('/', (c) => (wantsText(c.req.raw) ? c.get('desk').index().then((t) => md(c, t)) : html(c)))
 app.get('/open', (c) => html(c))
 app.get('/trash', (c) => html(c))
+app.get('/tasks', async (c) => (wantsText(c.req.raw) ? md(c, await c.get('desk').tasksText(filterOf(c))) : html(c)))
 app.get('*', (c) => c.env.ASSETS.fetch(c.req.raw))
 
 /** The app's own files. Their names change with what is in them, so they are kept for good. One that is missing is not:

@@ -17,4 +17,5 @@ export interface Env {
   SETUP_KEY: string
 }
 /** Who is asking: a person, or an agent working for one. */
-export interface Who { name: string; agent: boolean }
+/** `person`: the account it is, or works for. Empty where nobody in particular asks. */
+export interface Who { name: string; agent: boolean; person?: string }
