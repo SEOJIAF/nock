@@ -158,6 +158,9 @@ function filterOf(c: C): TaskFilter {
 const askOf = async (c: C) => {
   const b = await c.req.json().catch(() => null)
   if (!b || typeof b !== 'object' || Array.isArray(b)) throw new Refused(400, 'Send JSON like {"title":"Write the pricing page","status":"todo","assignees":["me"]}.')
+  // Words, or null where that clears them. Anything else would trip over itself further in.
+  const odd = ['title', 'description', 'status', 'priority', 'due', 'doc', 'parent', 'before'].find((k) => b[k] != null && typeof b[k] !== 'string')
+  if (odd) throw new Refused(400, `"${odd}" is words, like "T-12" or "2027-01-31".`)
   return b as any
 }
 const tasks = new Hono<App>()
