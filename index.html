@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#161718" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <title>Nock</title>
+    <script>
+      // Before anything draws: the chosen look, and no plain-text copy for people.
+      document.documentElement.classList.add('js')
+      const look = localStorage.getItem('nock:look')
+      if (look === 'dark' || (look !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark')
+    </script>
+    <style>.js #readable { display: none }</style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <main id="readable"></main>
+    <script id="boot" type="application/json">null</script>
+    <script type="module" src="/src/app/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,128 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/schibsted-grotesk";
+@import "@fontsource-variable/schibsted-grotesk/wght-italic.css";
+@import "@fontsource-variable/source-serif-4";
+@import "@fontsource-variable/source-serif-4/wght-italic.css";
+@import "@fontsource-variable/jetbrains-mono";
+@import "./doc.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* White paper, cool gray around it, black signs. Yellow means one thing: this is where you are. */
+:root {
+  color-scheme: light;
+  --page: #ffffff;
+  --shell: #f1f3f4;
+  --ink: #15171a;
+  --soft: #555b62;
+  --faint: #6c737a;
+  --line: #e1e4e7;
+  --line-strong: #c9ced3;
+  --hover: #e6e9ec;
+  --sunk: #f5f6f7;
+  --sign: #ffcd1c;
+  --on-sign: #15171a;
+  --sel: #ffe98f;
+
+  --on-arrow: #ffffff; --red: #d93422; --orange: #b85c00; --green: #0f8547; --blue: #1f66e0; --violet: #7d48d1; --gray: #6b7178;
+  --t-red: #c92c1b; --t-orange: #b35a00; --t-green: #0b7a40; --t-blue: #1a5acb; --t-violet: #7440c6; --t-gray: #6b7178;
+  --b-yellow: #ffe88a; --b-orange: #ffdcb8; --b-green: #c9efd5; --b-blue: #d2e3ff; --b-violet: #e6d9ff; --b-red: #ffd6d0; --b-gray: #e6e9ec;
+
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
+  --shade: 0 1px 2px rgb(15 20 25 / .06), 0 8px 28px -6px rgb(15 20 25 / .18);
+
+  --background: var(--page); --foreground: var(--ink);
+  --card: var(--page); --card-foreground: var(--ink);
+  --popover: var(--page); --popover-foreground: var(--ink);
+  --primary: var(--ink); --primary-foreground: var(--page);
+  --secondary: var(--hover); --secondary-foreground: var(--ink);
+  --muted: var(--sunk); --muted-foreground: var(--faint);
+  --accent: var(--hover); --accent-foreground: var(--ink);
+  --destructive: var(--t-red); --border: var(--line); --input: var(--line-strong); --ring: var(--ink);
+  --radius: 0.5rem;
+}
+.dark {
+  color-scheme: dark;
+  --page: #17191b;
+  --shell: #101213;
+  --ink: #eceef0;
+  --soft: #aab0b7;
+  --faint: #8b929a;
+  --line: #2b2f33;
+  --line-strong: #42484e;
+  --hover: #24282b;
+  --sunk: #1e2123;
+  --sel: #6b5a14;
+
+  --on-arrow: #17191b; --red: #f05a47; --orange: #ee8a2c; --green: #2fb56c; --blue: #5792f8; --violet: #a27cf0; --gray: #8b929a;
+  --t-red: #ff8373; --t-orange: #f7a457; --t-green: #57cf8d; --t-blue: #85b1ff; --t-violet: #bc9dff; --t-gray: #8b929a;
+  --b-yellow: #5a4c12; --b-orange: #5b3b1b; --b-green: #1d4a30; --b-blue: #203f70; --b-violet: #432f6b; --b-red: #632a23; --b-gray: #33383c;
+
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
+  --shade: 0 0 0 1px #2b2f33, 0 10px 30px -6px rgb(0 0 0 / .6);
+}
+
+@theme inline {
+  --font-sans: "Schibsted Grotesk Variable", system-ui, sans-serif;
+  --font-serif: "Source Serif 4 Variable", Georgia, serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --color-page: var(--page); --color-shell: var(--shell); --color-ink: var(--ink); --color-soft: var(--soft); --color-faint: var(--faint);
+  --color-line: var(--line); --color-line-strong: var(--line-strong); --color-hover: var(--hover); --color-sunk: var(--sunk);
+  --color-sign: var(--sign); --color-on-sign: var(--on-sign);
+  --color-background: var(--background); --color-foreground: var(--foreground);
+  --color-card: var(--card); --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover); --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary); --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary); --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted); --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent); --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive); --color-border: var(--border); --color-input: var(--input); --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 2px); --radius-md: var(--radius); --radius-lg: calc(var(--radius) + 2px); --radius-xl: calc(var(--radius) + 6px);
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+}
+
+@layer base {
+  * { border-color: var(--line); }
+  html, body, #root { height: 100%; }
+  body { background: var(--page); color: var(--ink); font-family: var(--font-sans); font-size: 14px; line-height: 1.45; -webkit-font-smoothing: antialiased; overflow: hidden; }
+  button, [role="button"], a, summary { cursor: pointer; }
+  button:disabled { cursor: default; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  ::selection { background: var(--sel); }
+  * { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+  input, textarea { caret-color: var(--ink); }
+  ::placeholder { color: var(--faint); opacity: 1; }
+}
+
+@layer components {
+  /* One kind of small button everywhere: tool rows, headers, menus. */
+  .tool { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; min-width: 32px; padding: 0 7px; border-radius: 7px; color: var(--soft); font-weight: 500; white-space: nowrap; transition: background-color .12s, color .12s; }
+  .tool:hover { background: var(--hover); color: var(--ink); }
+  .tool[data-on="true"], .tool[aria-pressed="true"], .tool[data-popup-open] { background: var(--hover); color: var(--ink); }
+  .tool:disabled { opacity: .4; pointer-events: none; }
+  .tool svg { width: 17px; height: 17px; flex: none; stroke-width: 1.9; }
+  .bar { display: flex; align-items: center; gap: 1px; padding: 4px; border-radius: 11px; background: var(--page); box-shadow: var(--shade); border: 1px solid var(--line); }
+  .bar > .gap { width: 1px; align-self: stretch; margin: 5px 3px; background: var(--line); }
+  .main-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 34px; padding: 0 13px; border-radius: 8px; background: var(--ink); color: var(--page); font-weight: 600; transition: opacity .12s; white-space: nowrap; }
+  .main-button:hover { opacity: .86; }
+  .main-button:disabled { opacity: .4; }
+  .main-button svg { width: 16px; height: 16px; }
+  .plain-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line-strong); font-weight: 600; transition: background-color .12s; white-space: nowrap; }
+  .plain-button:hover { background: var(--hover); }
+  .plain-button:disabled { opacity: .45; }
+  .plain-button svg { width: 16px; height: 16px; }
+  .field { width: 100%; height: 36px; padding: 0 11px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--page); outline: none; }
+  .field:focus { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+  textarea.field { height: auto; padding: 8px 11px; line-height: 1.5; resize: vertical; }
+  .side-row { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 4px 0 8px; border-radius: 7px; color: var(--soft); font-weight: 500; }
+  .side-row:hover { background: var(--hover); color: var(--ink); }
+  .side-row.here { background: var(--sign); color: var(--on-sign); font-weight: 650; }
+  .side-row svg { width: 16px; height: 16px; flex: none; stroke-width: 1.9; }
+  .side-row.here .key { color: inherit; }
+  .key { font-family: var(--font-sans); font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
