@@ -5,6 +5,7 @@ import { max, min, sum } from 'd3-array'
 import { scaleBand, scaleLinear, scalePoint } from 'd3-scale'
 import { arc, area, curveMonotoneX, line, pie } from 'd3-shape'
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useAwake } from '../lib/rest'
 
 export interface ChartSpec { kind: ChartKind; data: string; unit?: string; stacked?: boolean; sideways?: boolean; title?: string }
 interface Series { name: string; values: (number | null)[]; color: string }
@@ -45,6 +46,7 @@ export function ChartDraw(spec: ChartSpec) {
   const box = useRef<HTMLDivElement>(null)
   const [W, setW] = useState(0)
   const [tip, setTip] = useState<Tip | null>(null)
+  const [awake, hand] = useAwake()
   useLayoutEffect(() => {
     const see = () => setW(Math.round(box.current!.clientWidth))
     see()
@@ -55,10 +57,10 @@ export function ChartDraw(spec: ChartSpec) {
   const some = series.some((s) => s.values.some((v) => v !== null))
   const legend = spec.kind !== 'donut' && spec.kind !== 'scatter' && series.length > 1
   return (
-    <div ref={box} className="relative w-full min-w-0" onPointerLeave={() => setTip(null)}>
+    <div ref={box} className="relative w-full min-w-0" onPointerEnter={hand.onPointerEnter} onPointerLeave={() => { hand.onPointerLeave(); setTip(null) }}>
       {legend && some && <div className="legend mb-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-soft">{series.map((s) => <span key={s.name} className="inline-flex items-center gap-1.5"><i className="size-2.5 rounded-[3px]" style={{ background: s.color }} />{s.name}</span>)}</div>}
       {!some ? <p className="grid h-40 place-items-center text-faint">No numbers yet</p> : W > 0 && <Plot {...spec} W={W} labels={labels} series={series} setTip={setTip} />}
-      {tip && (
+      {tip && awake && (
         <div role="status" className="pointer-events-none absolute z-10 rounded-lg border border-line bg-page px-3 py-2 text-[13px] whitespace-nowrap shadow-(--shade)" style={{ left: Math.min(Math.max(tip.x, 70), Math.max(70, W - 90)), top: tip.y, transform: 'translate(-50%, calc(-100% - 10px))' }}>
           <div className="font-semibold">{tip.title}</div>
           {tip.lines.map((l, n) => <div key={n} className="flex items-center gap-2 tabular-nums">{l.color && <i className="size-2 rounded-[2px]" style={{ background: l.color }} />}{l.name && <span className="text-soft">{l.name}</span>}<span className="ml-auto pl-3 font-medium">{l.value}</span></div>)}

@@ -5,6 +5,7 @@ import type { Editor } from '@tiptap/react'
 import { ArrowLeftRight, Minus, MoveRight, Repeat2, Spline, Trash2, TrendingUp } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Tool } from '../components/kit'
+import { useResting } from '../lib/rest'
 import { bare } from '../lib/shelf'
 import { useStore } from '../lib/store'
 import { cx } from '../lib/ui'
@@ -129,11 +130,12 @@ export function Arrows({ editor, sheet }: { editor: Editor; sheet: React.RefObje
   const held = useMemo(() => { const a = focus ? (arrows[focus] as Arrow | undefined) : undefined; return a ? [a.from, a.to].flatMap((e) => ('text' in e ? [`.prose [data-anchor="${CSS.escape(e.text)}"]{background-color:color-mix(in srgb, var(--arrow) 24%, transparent)}`] : [])).join('') : '' }, [focus, arrows])
 
   // Resting on the words shows their arrow.
+  const rest = useResting<string>((id) => live.lit.set(id))
   useEffect(() => {
     const over = (e: Event) => {
       const id = (e.target as Element).closest?.('[data-anchor]')?.getAttribute('data-anchor')
       const hit = id ? (Object.values(live.arrows.toJSON()) as Arrow[]).find((a) => [a.from, a.to].some((x) => 'text' in x && x.text === id)) : undefined
-      live.lit.set(hit?.id ?? null)
+      rest.on(hit?.id ?? null)
     }
     const dom = editor.view.dom
     dom.addEventListener('pointerover', over)
@@ -161,7 +163,7 @@ export function Arrows({ editor, sheet }: { editor: Editor; sheet: React.RefObje
           const isNew = !fresh.current.has(d.a.id)
           return (
             <g key={d.a.id} className={cx('arrow', focus === d.a.id && 'lit', isNew && live.naming.get() === d.a.id && 'new')} data-arrow={d.a.id} ref={() => { fresh.current.add(d.a.id) }}
-              onPointerEnter={() => live.lit.set(d.a.id)} onPointerLeave={() => live.lit.set(null)} onClick={(e) => { e.stopPropagation(); if (!bare) { editor.commands.blur(); live.picked.set(d.a.id) } }}>
+              onPointerEnter={() => rest.on(d.a.id)} onPointerLeave={() => rest.on(null)} onClick={(e) => { e.stopPropagation(); if (!bare) { editor.commands.blur(); live.picked.set(d.a.id) } }}>
               <Line r={d.r} look={d.a} color={color} from={d.from} to={d.to} />
               <path d={d.r.d} className="hit" fill="none" stroke="transparent" strokeWidth={18} />
               {d.sign && <g className="plate"><rect {...rect(d.sign)} rx={5} fill={color} stroke="var(--page)" strokeWidth={2} />{d.sign.lines.map((l, n) => <text key={n} x={d.sign!.x + d.sign!.w / 2} y={d.sign!.y + 16.5 + n * LINE} textAnchor="middle" fontSize={13} fontWeight={600} fill="var(--on-arrow)" fontFamily="var(--font-sans)">{l}</text>)}</g>}

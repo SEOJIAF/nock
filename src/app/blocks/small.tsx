@@ -81,7 +81,7 @@ export function EmbedView(props: NodeViewProps) {
       <div ref={box} className="framed relative" data-target={id ?? ''} data-drag-handle="">
         {hit ? <>
           <iframe src={hit.src} title={url?.hostname ?? 'Embedded page'} loading="lazy" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation" className="block w-full rounded-[10px] bg-sunk ring-1 ring-line" style={height ? { height } : { aspectRatio: hit.ratio }} />
-          {!bare && <span className="absolute inset-x-[40%] -bottom-1 h-2 cursor-ns-resize rounded bg-line-strong opacity-0 group-hover/block:opacity-100" onPointerDown={drag} />}
+          {!bare && <span className="absolute inset-x-[40%] -bottom-1 h-2 cursor-ns-resize rounded bg-line-strong opacity-0 transition-opacity hover:opacity-100 hover:delay-250 active:opacity-100" onPointerDown={drag} />}
         </> : (
           <a href={/^https?:/.test(src) ? src : undefined} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-[10px] bg-sunk px-4 py-3 font-sans text-[15px] leading-normal !no-underline ring-1 ring-line ring-inset hover:ring-line-strong"><Globe className="size-5 flex-none text-faint" /><span className="min-w-0"><span className="block font-semibold">{url?.hostname.replace(/^www\./, '') ?? 'Link'}</span><span className="block truncate text-[13px] text-faint">{url ? url.pathname + url.search : src}</span></span></a>
         )}
@@ -118,7 +118,7 @@ export function CodeView({ node, updateAttributes }: NodeViewProps) {
   const lang = node.attrs.language ?? ''
   return (
     <NodeViewWrapper className="group/block relative">
-      {!bare && <div className="no-print absolute top-2 right-2 z-10 flex items-center opacity-0 transition-opacity group-hover/block:opacity-100 focus-within:opacity-100" contentEditable={false}>
+      {!bare && <div className="code-tools no-print absolute top-2 right-2 z-10 flex items-center" contentEditable={false}>
         <select className="h-8 rounded-md bg-transparent px-2 font-sans text-[13px] text-soft hover:bg-hover" aria-label="Language" value={lang} onChange={(e) => updateAttributes({ language: e.target.value || null })}>{[...new Set([...TONGUES, lang])].map((l) => <option key={l} value={l}>{l || 'Plain text'}</option>)}</select>
         <button className="tool !text-[13px]" onClick={() => void copy(node.textContent)}>Copy</button>
       </div>}

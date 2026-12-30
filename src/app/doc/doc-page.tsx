@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { Face, Item, Menu, Rule, StatusSign, Tool } from '../components/kit'
 import { api } from '../lib/api'
 import { useMe } from '../lib/me'
+import { useAwake, watchScroll } from '../lib/rest'
 import { bare, getShelf, go, linkTo, openDoc, setShelf, useDoc, useShelf } from '../lib/shelf'
 import { useStore } from '../lib/store'
 import { copy, cx, drawer, sorry } from '../lib/ui'
@@ -78,6 +79,7 @@ function Page({ live }: { live: Live }) {
   useEffect(() => { if (!bare) live.introduce() }, [name])
   useEffect(() => { document.title = meta.title || 'Untitled' }, [meta.title])
   useReady(editor)
+  useEffect(() => (bare ? undefined : watchScroll(document.getElementById('main')!)), [])
   useEffect(() => {
     if (bare) return
     const key = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'p') { e.preventDefault(); void printPage(editor) } }
@@ -235,6 +237,7 @@ function Outline({ editor }: { editor: Editor }) {
     equalityFn: (a, b) => JSON.stringify(a) === JSON.stringify(b),
   })
   const [at, setAt] = useState(0)
+  const [awake, hand] = useAwake()
   useEffect(() => {
     const main = document.getElementById('main')!
     const see = () => { let on = 0; heads.forEach((h, i) => { const el = editor.view.nodeDOM(h.pos) as HTMLElement | null; if (el && el.getBoundingClientRect().top < 160) on = i }); setAt(on) }
@@ -245,11 +248,11 @@ function Outline({ editor }: { editor: Editor }) {
   if (heads.length < 3) return null
   const low = Math.min(...heads.map((h) => h.level))
   return (
-    <nav aria-label="On this page" className="group no-print fixed top-1/2 right-0 z-10 max-h-[70vh] -translate-y-1/2 overflow-hidden rounded-l-xl py-3 pr-4 pl-3 hover:overflow-y-auto hover:bg-page hover:shadow-(--shade) focus-within:bg-page focus-within:shadow-(--shade)">
+    <nav aria-label="On this page" data-awake={awake || undefined} {...hand} className="group no-print fixed top-1/2 right-0 z-10 max-h-[70vh] -translate-y-1/2 overflow-hidden rounded-l-xl py-3 pr-4 pl-3 data-[awake]:overflow-y-auto data-[awake]:bg-page data-[awake]:shadow-(--shade) focus-within:bg-page focus-within:shadow-(--shade)">
       {heads.map((h, i) => (
-        <button key={i} className="flex h-5 w-full items-center justify-end group-hover:h-8 group-hover:justify-start group-hover:rounded-md group-hover:px-2.5 group-hover:hover:bg-hover group-focus-within:h-8 group-focus-within:justify-start" style={{ paddingLeft: undefined }} onClick={() => (editor.view.nodeDOM(h.pos) as HTMLElement | null)?.scrollIntoView({ behavior: 'smooth' })} aria-current={i === at || undefined} aria-label={h.text}>
-          <i className={cx('h-[2.5px] rounded-full group-hover:hidden group-focus-within:hidden', i === at ? 'bg-ink' : 'bg-line-strong')} style={{ width: [22, 15, 9][h.level - low] ?? 9 }} />
-          <span className={cx('hidden max-w-[230px] truncate text-left group-hover:block group-focus-within:block', i === at ? 'font-semibold text-ink' : 'text-soft')} style={{ paddingLeft: (h.level - low) * 12 }}>{h.text}</span>
+        <button key={i} className="flex h-5 w-full items-center justify-end group-data-[awake]:h-8 group-data-[awake]:justify-start group-data-[awake]:rounded-md group-data-[awake]:px-2.5 group-data-[awake]:hover:bg-hover group-focus-within:h-8 group-focus-within:justify-start" style={{ paddingLeft: undefined }} onClick={() => (editor.view.nodeDOM(h.pos) as HTMLElement | null)?.scrollIntoView({ behavior: 'smooth' })} aria-current={i === at || undefined} aria-label={h.text}>
+          <i className={cx('h-[2.5px] rounded-full group-data-[awake]:hidden group-focus-within:hidden', i === at ? 'bg-ink' : 'bg-line-strong')} style={{ width: [22, 15, 9][h.level - low] ?? 9 }} />
+          <span className={cx('hidden max-w-[230px] truncate text-left group-data-[awake]:block group-focus-within:block', i === at ? 'font-semibold text-ink' : 'text-soft')} style={{ paddingLeft: (h.level - low) * 12 }}>{h.text}</span>
         </button>
       ))}
     </nav>

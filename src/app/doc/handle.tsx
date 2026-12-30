@@ -6,6 +6,7 @@ import type { Editor } from '@tiptap/react'
 import { ArrowDown, ArrowUp, CopyPlus, GripVertical, Plus, Trash2 } from 'lucide-react'
 import { useCallback, useRef, useState } from 'react'
 import { ArrowSign, Item, Menu, Rule } from '../components/kit'
+import { useResting } from '../lib/rest'
 import { cx } from '../lib/ui'
 import { shift } from './editor'
 import { INSERTS } from './inserts'
@@ -20,7 +21,9 @@ export function Handle({ editor }: { editor: Editor }) {
   const cur = useRef<{ node: Node | null; pos: number }>({ node: null, pos: -1 })
   const [type, setType] = useState('')
   const [open, setOpen] = useState(false)
-  const change = useCallback(({ node, pos }: { node: Node | null; pos: number }) => { if (!open) { cur.current = { node, pos }; setType(node?.type.name ?? '') } }, [open])
+  const [here, setHere] = useState(false)
+  const rest = useResting<number>((on) => setHere(on !== null))
+  const change = useCallback(({ node, pos }: { node: Node | null; pos: number }) => { if (!open) { rest.on(node ? pos : null); cur.current = { node, pos }; setType(node?.type.name ?? '') } }, [open])
   const { pos } = cur.current
   const caret = () => editor.commands.setTextSelection(cur.current.pos + 1)
   const words = ['paragraph', 'heading', 'bulletList', 'orderedList', 'taskList', 'blockquote', 'codeBlock'].includes(type)
@@ -34,7 +37,7 @@ export function Handle({ editor }: { editor: Editor }) {
     editor.view.dispatch(tr)
   }
   return (
-    <DragHandle editor={editor} onNodeChange={change} className={cx('drag-handle no-print', open && '!visible')}>
+    <DragHandle editor={editor} onNodeChange={change} className={cx('drag-handle no-print', (here || open) && 'here', open && 'open !visible')}>
       <button aria-label="Add below" onClick={() => {
         const n = editor.state.doc.nodeAt(pos)
         if (!n) return

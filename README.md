@@ -136,5 +136,6 @@ Rules worth knowing:
 - **An agent never overwrites a person.** Its text goes through `shared/merge.ts`, which changes only the blocks that differ. Undo goes through `shared/without.ts`.
 - **Nothing is served without an account or a key,** except the app's own files under `/assets`, which hold no documents.
 - **An arrow that points at something missing is reported to the agent,** not guessed.
+- **Reading sets nothing off.** Tools of a picture, chart, diagram or embed come with a click. Smaller things wait until the pointer was moved there and stays (`src/app/lib/rest.ts`); passing by or scrolling doesn't count.
 
 Made with React, Tiptap, Yjs, Hono, Tailwind and shadcn. The typefaces are Schibsted Grotesk and JetBrains Mono, both under the [SIL Open Font License](public/assets/OFL.txt).

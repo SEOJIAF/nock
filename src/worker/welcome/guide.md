@@ -8,7 +8,7 @@ Press [Arrow](#app@49.4,91.6,6.8,5.4 "Start here"), then click some words and a 
 
 ## Writing
 
-Type `/` for anything you can add and `@` to link another page. Select words to change how they look: [color]{color=red}, ==highlight==, [size]{size=lg}, [typeface]{font=serif}, a link or a comment. Paste a picture anywhere, or drop one in. Its edges change its size.
+Type `/` for anything you can add and `@` to link another page. Select words to change how they look: [color]{color=red}, ==highlight==, [size]{size=lg}, [typeface]{font=serif}, a link or a comment. Paste a picture anywhere, or drop one in. Click it to place, frame or replace it; its edges change its size.
 
 | To | Press |
 | --- | --- |
